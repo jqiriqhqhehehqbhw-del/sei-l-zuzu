@@ -11,7 +11,7 @@ p=Path("Sources/Hyprism.Android/MainActivity.cs")
 s=p.read_text().replace("MainLauncher = true,", 'Name = "org.hyprism.launcher.MainActivity",\n    MainLauncher = false,\n    Exported = false,').replace("LaunchMode.SingleTask","LaunchMode.SingleTop")
 p.write_text(s)
 p=Path("Sources/Hyprism.Android/Properties/AndroidManifest.xml")
-s=p.read_text().replace('  <application ', '  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />\n  <application ',1)
+s=p.read_text().replace('  <application ', '  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />\n  <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />\n  <application ',1)
 s=s.replace('    <activity android:name="org.hyprism.game.SetupActivity"', '''    <activity android:name="org.hyprism.launcher.LocalLauncherActivity"
         android:exported="true" android:launchMode="singleTop"
         android:screenOrientation="sensorLandscape"
@@ -151,15 +151,15 @@ public final class LocalLauncherActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle state){state.putInt("pendingPick",pendingPick);super.onSaveInstanceState(state);}
     private void pick(int request){
-        if(checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED){
-            pendingPick=request;requestPermissions(new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE},STORAGE_REQUEST);return;
+        if(checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED||checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED){
+            pendingPick=request;requestPermissions(new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE,android.Manifest.permission.WRITE_EXTERNAL_STORAGE},STORAGE_REQUEST);return;
         }showPicker(request);
     }
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
         super.onRequestPermissionsResult(request,permissions,results);
         if(request!=STORAGE_REQUEST)return;
         int p=pendingPick;pendingPick=0;
-        if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED){if(p==PICK_EXE||p==PICK_SHORTCUT||p==PICK_FOLDER)showPicker(p);}
+        if(results.length>1&&results[0]==PackageManager.PERMISSION_GRANTED&&results[1]==PackageManager.PERMISSION_GRANTED){if(p==PICK_EXE||p==PICK_SHORTCUT||p==PICK_FOLDER)showPicker(p);}
         else error("Permita a leitura do armazenamento.");
     }
     private void showPicker(int request){
