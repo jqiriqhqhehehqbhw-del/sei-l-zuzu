@@ -10,7 +10,7 @@ permissions:
   contents: write
 concurrency:
   group: hytale-local-android
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   android:
     runs-on: ubuntu-24.04
@@ -31,7 +31,7 @@ jobs:
           git add -f hytale-local/source
           if ! git diff --cached --quiet; then
             git commit -m 'Import pinned HytaleMobile and local launcher modifications'
-            git push origin HEAD:hytale-mobile-local
+            git push origin HEAD:hytale-mobile-local || echo '::warning::Branch advanced; modified source will still be included in the source artifact.'
           fi
       - name: Archive modified source
         run: |
@@ -98,5 +98,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG=hytale-local-v1.0.1-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}
-          gh release create "$TAG" "$RUNNER_TEMP/HytaleMobile-local-arm64.apk" "$RUNNER_TEMP/HytaleMobile-local-source.zip" --target hytale-mobile-local --title "HytaleMobile 1.0.1 Local (ARM64)" --notes "Experimental launcher, debug-signed. Windows support requires an external Winlator or MiceWine runtime. No game files included; client authentication is unchanged. Not tested on a device." --prerelease
+          TAG=hytale-local-v1.0.2-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}
+          gh release create "$TAG" "$RUNNER_TEMP/HytaleMobile-local-arm64.apk" "$RUNNER_TEMP/HytaleMobile-local-source.zip" --target hytale-mobile-local --title "HytaleMobile 1.0.2 Local (ARM64)" --notes "Experimental launcher, debug-signed. Windows support requires an external Winlator or MiceWine runtime. No game files included; client authentication is unchanged. Not tested on a device." --prerelease
