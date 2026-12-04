@@ -52,24 +52,43 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: 'stable'
-      - uses: android-actions/setup-android@v3
+      - name: Configure preinstalled Android SDK
+        shell: bash
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          test -d "$SDK"
+          SDKMANAGER=$(find "$SDK/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -1)
+          test -x "$SDKMANAGER"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          dirname "$SDKMANAGER" >> "$GITHUB_PATH"
+          # Avoid pipefail treating yes's SIGPIPE as an SDK failure.
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses > /dev/null
+          yes | "$SDKMANAGER" --sdk_root="$SDK" 'platforms;android-35' 'platforms;android-36' 'build-tools;35.0.0' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+          test -f "$SDK/platforms/android-36/android.jar"
+          test -x "$SDK/build-tools/36.0.0/apksigner"
+          test -d "$SDK/ndk/28.2.13676358/toolchains/llvm"
+          echo "ANDROID_NDK_HOME=$SDK/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$SDK/ndk/28.2.13676358" >> "$GITHUB_ENV"
       - name: Install build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build libarchive-tools zip python3
-          sdkmanager 'platforms;android-35' 'platforms;android-36' 'build-tools;35.0.0' 'ndk;28.2.13676358'
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
           rustup target add aarch64-linux-android
           cargo install cargo-ndk --locked
           dotnet workload install android
       - name: Build and sign ARM64 APK
+        env:
+          CMAKE_BUILD_PARALLEL_LEVEL: '2'
+          CARGO_BUILD_JOBS: '2'
         working-directory: hytale-local/source
         run: |
           sh Scripts/build-android-local.sh
           APK=$(find Sources/Hyprism.Android/bin/Release -name '*Signed.apk' -type f -print -quit)
           test -n "$APK"
           cp "$APK" "$RUNNER_TEMP/HytaleMobile-local-arm64.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$RUNNER_TEMP/HytaleMobile-local-arm64.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$RUNNER_TEMP/HytaleMobile-local-arm64.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: HytaleMobile-local-arm64
