@@ -15,6 +15,7 @@ folder, and the game starts its local world server with the Java runtime extract
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.VIBRATE" />
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+  <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
   <application android:name="org.hyprism.game.HyprismApplication"
       android:label="Hytale"
       android:icon="@drawable/Icon"
